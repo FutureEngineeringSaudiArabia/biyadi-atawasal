@@ -346,6 +346,16 @@ kbd{font:700 .95rem "Readex Pro",sans-serif;border:2px solid var(--sunInk);borde
 .byline{margin:-4px 0 10px;font-weight:700;color:var(--soft)}
 .credits{position:absolute;inset:auto 12px 14px 12px;display:grid;justify-items:center;gap:2px;background:rgba(46,31,77,.88);color:#fff;border-radius:16px;padding:10px 14px;text-align:center;font-size:clamp(.8rem,2.4vw,1rem);z-index:4}
 .credits b{color:#ffc94d;font-size:clamp(.95rem,2.8vw,1.2rem)}
+.impact{margin-top:34px;border:2px solid var(--edge);border-radius:22px;padding:20px;background:var(--paper)}
+.impact h3{margin:0 0 4px;font-size:1.5rem}
+.impact .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0}
+.impact .kpis div{background:var(--lav);border-radius:16px;padding:14px 10px;display:grid;gap:4px;text-align:center}
+.impact .kpis b{font-size:clamp(1.6rem,4vw,2.2rem);color:var(--act);line-height:1.1}.impact .kpis span{font-size:.9rem}
+.impact .confbars{display:grid;gap:10px;margin:6px 0 10px}
+.impact .cb{display:grid;grid-template-columns:8.5em minmax(0,1fr) 5em;gap:10px;align-items:center;font-weight:700;font-size:.95rem}
+.impact .cb i{display:block;height:18px;border-radius:9px;background:var(--hole);overflow:hidden}.impact .cb em{display:block;height:100%;width:0;border-radius:9px;background:var(--act)}
+.impact .cb:first-child em{background:#c9b3ff}
+@media(max-width:600px){.impact .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.impact .cb{grid-template-columns:6.5em minmax(0,1fr) 4.2em;font-size:.85rem}}
 </style>
 </head>
 <body>
@@ -571,6 +581,23 @@ kbd{font:700 .95rem "Readex Pro",sans-serif;border:2px solid var(--sunInk);borde
       <svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44" fill="#141414"/><circle cx="48" cy="48" r="36" fill="#ffd659"/><g fill="#141414"><circle cx="38" cy="34" r="6"/><circle cx="38" cy="50" r="6"/><circle cx="58" cy="34" r="6"/><circle cx="58" cy="66" r="6"/></g><circle cx="38" cy="66" r="6" fill="#e8b300"/><circle cx="58" cy="50" r="6" fill="#e8b300"/></svg>
       <div><h3 id="bTitle" style="margin:0 0 4px"></h3><p id="bText" style="margin:0"></p><p id="bConf" style="margin:6px 0 0;font-weight:700"></p><p id="bForm" hidden style="margin:10px 0 0"><a class="btn" id="formLink" target="_blank" rel="noopener">نسجّل نتيجتنا في استبيان المدرسة</a></p></div>
     </div>
+
+    <section class="impact" id="stats" aria-labelledby="stH">
+      <h3 id="stH">مؤشرات الأثر</h3>
+      <p class="note">أرقام كل من زار الموقع وأجاب، تتحدّث تلقائيًا. لا نحفظ أي اسم أو معلومة شخصية.</p>
+      <div class="kpis">
+        <div><b id="stVisits">…</b><span>زيارة</span></div>
+        <div><b id="stTakers">…</b><span>أكملوا الاختبار</span></div>
+        <div><b id="stAvg">…</b><span>متوسط الإجابات الصحيحة من ٦</span></div>
+        <div><b id="stFull">…</b><span>أجابوا كل الأسئلة صحيحًا</span></div>
+      </div>
+      <div class="confbars" role="img" id="stConf" aria-label="متوسط الثقة قبل الرحلة وبعدها">
+        <div class="cb"><span>الثقة قبل الرحلة</span><i><em id="stB0"></em></i><b id="stC0">…</b></div>
+        <div class="cb"><span>الثقة بعد الرحلة</span><i><em id="stB1"></em></i><b id="stC1">…</b></div>
+      </div>
+      <p class="note" id="stMsg" aria-live="polite"></p>
+      <button class="btn alt" id="stRefresh" type="button">تحديث المؤشرات</button>
+    </section>
   </div>
   <div class="wrap"><nav class="next" aria-label="التنقل بين المحطات"><button class="btn alt go" data-go="etiquette">السابق: آداب التواصل</button><button class="btn go" data-go="intro">العودة إلى البداية</button></nav></div>
 </section>
@@ -1079,8 +1106,29 @@ $("quizForm").addEventListener("submit",e=>{e.preventDefault();let ok=0;
   const a0=store.get("biyadi-conf0"),v1=document.querySelector('input[name=conf1]:checked'),a1=v1?+v1.value:null;
   $("bConf").textContent=a1==null?"":a0?(a1>a0?"ثقتنا ارتفعت من "+ar(a0)+" إلى "+ar(a1)+" من ٥. هذا هو الأثر!":a1===a0?"ثقتنا بقيت "+ar(a1)+" من ٥. نكرر التدريب لنرفعها.":"ثقتنا الآن "+ar(a1)+" من ٥."):"ثقتنا الآن "+ar(a1)+" من ٥.";
   if(FORM_URL){$("formLink").href=FORM_URL;$("bForm").hidden=false}
-  store.set("biyadi-quiz",{ok,conf0:a0,conf1:a1,at:Date.now()});b.focus()});
+  store.set("biyadi-quiz",{ok,conf0:a0,conf1:a1,at:Date.now()});once("biyadi-sent-quiz",()=>{Promise.all([hit("score"+ok),a1?hit("conf1v"+a1):0]).then(()=>setTimeout(loadStats,600))});b.focus()});
 $("qReset").addEventListener("click",()=>{ANS.forEach((a,n)=>{$("q"+n).classList.remove("right","wrong");$("fb"+n).textContent=""});$("badge").hidden=true});
+/* live impact counters (anonymous, abacus counting API) */
+const CNT="https://abacus.jasoncameron.dev",NS="biyadiatawasal";
+const hit=k=>fetch(CNT+"/hit/"+NS+"/"+k).catch(()=>{});
+const getv=k=>fetch(CNT+"/get/"+NS+"/"+k).then(r=>r.ok?r.json():{value:0}).then(j=>+j.value||0);
+const once=(flag,fn)=>{if(store.get(flag))return;store.set(flag,1);fn()};
+(()=>{const d=new Date().toISOString().slice(0,10);if(store.get("biyadi-visit")!==d){store.set("biyadi-visit",d);hit("visits")}})();
+document.querySelectorAll('input[name=conf0]').forEach(r=>r.addEventListener("change",()=>once("biyadi-sent-conf0",()=>hit("conf0v"+r.value))));
+let stLoaded=false;
+async function loadStats(){$("stMsg").textContent="جارٍ تحميل المؤشرات…";
+  try{const keys=["visits"].concat([0,1,2,3,4,5,6].map(n=>"score"+n),[1,2,3,4,5].map(n=>"conf0v"+n),[1,2,3,4,5].map(n=>"conf1v"+n));
+    const v=await Promise.all(keys.map(getv));const g=Object.fromEntries(keys.map((k,i)=>[k,v[i]]));
+    const sc=[0,1,2,3,4,5,6].map(n=>g["score"+n]),n=sc.reduce((a,b)=>a+b,0),sum=sc.reduce((a,b,i)=>a+b*i,0);
+    const avgC=pre=>{const c=[1,2,3,4,5].map(x=>g[pre+x]),m=c.reduce((a,b)=>a+b,0);return m?c.reduce((a,b,i)=>a+b*(i+1),0)/m:0};
+    const c0=avgC("conf0v"),c1=avgC("conf1v"),f=x=>ar(Math.round(x*10)/10).replace(".","٫");
+    $("stVisits").textContent=ar(g.visits);$("stTakers").textContent=ar(n);$("stAvg").textContent=n?f(sum/n):"–";$("stFull").textContent=n?ar(Math.round(sc[6]/n*100))+"٪":"–";
+    $("stC0").textContent=c0?f(c0)+" من ٥":"–";$("stC1").textContent=c1?f(c1)+" من ٥":"–";$("stB0").style.width=(c0/5*100)+"%";$("stB1").style.width=(c1/5*100)+"%";
+    $("stConf").setAttribute("aria-label","متوسط الثقة قبل الرحلة "+(c0?f(c0):"غير متاح")+" وبعدها "+(c1?f(c1):"غير متاح")+" من ٥");
+    $("stMsg").textContent=c0&&c1&&c1>c0?"ارتفعت الثقة بعد الرحلة بمقدار "+f(c1-c0)+" درجة.":"";stLoaded=true}
+  catch(e){$("stMsg").textContent="تعذّر تحميل المؤشرات الآن. جرّب «تحديث المؤشرات» بعد قليل."}}
+$("stRefresh").addEventListener("click",loadStats);
+if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&!stLoaded){io.disconnect();loadStats()}});io.observe($("stats"))}else loadStats();
 const ST=["intro","braille","card","sign","etiquette","quiz"];
 const seen=new Set();
 function show(id,focus){if(!ST.includes(id))id="intro";seen.add(id);

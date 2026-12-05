@@ -1106,23 +1106,29 @@ $("quizForm").addEventListener("submit",e=>{e.preventDefault();let ok=0;
   const a0=store.get("biyadi-conf0"),v1=document.querySelector('input[name=conf1]:checked'),a1=v1?+v1.value:null;
   $("bConf").textContent=a1==null?"":a0?(a1>a0?"ثقتنا ارتفعت من "+ar(a0)+" إلى "+ar(a1)+" من ٥. هذا هو الأثر!":a1===a0?"ثقتنا بقيت "+ar(a1)+" من ٥. نكرر التدريب لنرفعها.":"ثقتنا الآن "+ar(a1)+" من ٥."):"ثقتنا الآن "+ar(a1)+" من ٥.";
   if(FORM_URL){$("formLink").href=FORM_URL;$("bForm").hidden=false}
-  store.set("biyadi-quiz",{ok,conf0:a0,conf1:a1,at:Date.now()});once("biyadi-sent-quiz",()=>{Promise.all([hit("score"+ok),a1?hit("conf1v"+a1):0]).then(()=>setTimeout(loadStats,600))});b.focus()});
+  store.set("biyadi-quiz",{ok,conf0:a0,conf1:a1,at:Date.now()});once("biyadi-sent-quiz"+(DB_URL?"-db":""),()=>{send({type:"quiz",score:ok,conf1:a1||""}).then(()=>setTimeout(loadStats,DB_URL?1500:600))});b.focus()});
 $("qReset").addEventListener("click",()=>{ANS.forEach((a,n)=>{$("q"+n).classList.remove("right","wrong");$("fb"+n).textContent=""});$("badge").hidden=true});
-/* live impact counters (anonymous, abacus counting API) */
+/* live impact indicators: Google Sheets database via Apps Script (DB_URL); anonymous counters as fallback */
+const DB_URL="";
 const CNT="https://abacus.jasoncameron.dev",NS="biyadiatawasal";
-const hit=k=>fetch(CNT+"/hit/"+NS+"/"+k).catch(()=>{});
+const devId=(()=>{let d=store.get("biyadi-dev");if(!d){d=Math.random().toString(36).slice(2,12);store.set("biyadi-dev",d)}return d})();
+const send=o=>{if(DB_URL)return fetch(DB_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({device:devId},o))}).catch(()=>{});
+  const k=o.type==="visit"?["visits"]:o.type==="conf0"?["conf0v"+o.conf0]:["score"+o.score].concat(o.conf1?["conf1v"+o.conf1]:[]);
+  return Promise.all(k.map(x=>fetch(CNT+"/hit/"+NS+"/"+x).catch(()=>{})))};
 const getv=k=>fetch(CNT+"/get/"+NS+"/"+k).then(r=>r.ok?r.json():{value:0}).then(j=>+j.value||0);
+async function fetchStats(){if(DB_URL){const r=await fetch(DB_URL);if(!r.ok)throw 0;return r.json()}
+  const keys=["visits"].concat([0,1,2,3,4,5,6].map(n=>"score"+n),[1,2,3,4,5].map(n=>"conf0v"+n),[1,2,3,4,5].map(n=>"conf1v"+n));
+  const v=await Promise.all(keys.map(getv));const g=Object.fromEntries(keys.map((k,i)=>[k,v[i]]));
+  const sc=[0,1,2,3,4,5,6].map(n=>g["score"+n]),n=sc.reduce((a,b)=>a+b,0),sum=sc.reduce((a,b,i)=>a+b*i,0);
+  const avgC=pre=>{const c=[1,2,3,4,5].map(x=>g[pre+x]),m=c.reduce((a,b)=>a+b,0);return m?c.reduce((a,b,i)=>a+b*(i+1),0)/m:0};
+  return {visits:g.visits,takers:n,avg:n?sum/n:0,full:n?sc[6]/n:0,conf0:avgC("conf0v"),conf1:avgC("conf1v")}}
 const once=(flag,fn)=>{if(store.get(flag))return;store.set(flag,1);fn()};
-(()=>{const d=new Date().toISOString().slice(0,10);if(store.get("biyadi-visit")!==d){store.set("biyadi-visit",d);hit("visits")}})();
-document.querySelectorAll('input[name=conf0]').forEach(r=>r.addEventListener("change",()=>once("biyadi-sent-conf0",()=>hit("conf0v"+r.value))));
+(()=>{const d=new Date().toISOString().slice(0,10);if(store.get("biyadi-visit"+(DB_URL?"-db":""))!==d){store.set("biyadi-visit"+(DB_URL?"-db":""),d);send({type:"visit"})}})();
+document.querySelectorAll('input[name=conf0]').forEach(r=>r.addEventListener("change",()=>once("biyadi-sent-conf0"+(DB_URL?"-db":""),()=>send({type:"conf0",conf0:+r.value}))));
 let stLoaded=false;
 async function loadStats(){$("stMsg").textContent="جارٍ تحميل المؤشرات…";
-  try{const keys=["visits"].concat([0,1,2,3,4,5,6].map(n=>"score"+n),[1,2,3,4,5].map(n=>"conf0v"+n),[1,2,3,4,5].map(n=>"conf1v"+n));
-    const v=await Promise.all(keys.map(getv));const g=Object.fromEntries(keys.map((k,i)=>[k,v[i]]));
-    const sc=[0,1,2,3,4,5,6].map(n=>g["score"+n]),n=sc.reduce((a,b)=>a+b,0),sum=sc.reduce((a,b,i)=>a+b*i,0);
-    const avgC=pre=>{const c=[1,2,3,4,5].map(x=>g[pre+x]),m=c.reduce((a,b)=>a+b,0);return m?c.reduce((a,b,i)=>a+b*(i+1),0)/m:0};
-    const c0=avgC("conf0v"),c1=avgC("conf1v"),f=x=>ar(Math.round(x*10)/10).replace(".","٫");
-    $("stVisits").textContent=ar(g.visits);$("stTakers").textContent=ar(n);$("stAvg").textContent=n?f(sum/n):"–";$("stFull").textContent=n?ar(Math.round(sc[6]/n*100))+"٪":"–";
+  try{const S=await fetchStats();const n=+S.takers||0,c0=+S.conf0||0,c1=+S.conf1||0,f=x=>ar(Math.round(x*10)/10).replace(".","٫");
+    $("stVisits").textContent=ar(+S.visits||0);$("stTakers").textContent=ar(n);$("stAvg").textContent=n?f(+S.avg):"–";$("stFull").textContent=n?ar(Math.round(S.full*100))+"٪":"–";
     $("stC0").textContent=c0?f(c0)+" من ٥":"–";$("stC1").textContent=c1?f(c1)+" من ٥":"–";$("stB0").style.width=(c0/5*100)+"%";$("stB1").style.width=(c1/5*100)+"%";
     $("stConf").setAttribute("aria-label","متوسط الثقة قبل الرحلة "+(c0?f(c0):"غير متاح")+" وبعدها "+(c1?f(c1):"غير متاح")+" من ٥");
     $("stMsg").textContent=c0&&c1&&c1>c0?"ارتفعت الثقة بعد الرحلة بمقدار "+f(c1-c0)+" درجة.":"";stLoaded=true}

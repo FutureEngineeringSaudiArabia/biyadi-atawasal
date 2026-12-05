@@ -585,7 +585,7 @@ kbd{font:700 .95rem "Readex Pro",sans-serif;border:2px solid var(--sunInk);borde
 
     <section class="impact" id="stats" aria-labelledby="stH">
       <h3 id="stH">مؤشرات الأثر</h3>
-      <p class="note">أرقام كل من زار الموقع وأجاب، تتحدّث تلقائيًا. لا نحفظ أي اسم أو معلومة شخصية.</p>
+      <p class="note">أرقام كل من زار الموقع وأجاب، محفوظة في قاعدة بيانات وتتحدّث تلقائيًا. لا نحفظ أي اسم أو معلومة شخصية.</p>
       <div class="kpis">
         <div><b id="stVisits">…</b><span>زيارة</span></div>
         <div><b id="stTakers">…</b><span>أكملوا الاختبار</span></div>
@@ -1110,7 +1110,7 @@ $("quizForm").addEventListener("submit",e=>{e.preventDefault();let ok=0;
   store.set("biyadi-quiz",{ok,conf0:a0,conf1:a1,at:Date.now()});once("biyadi-sent-quiz"+(DB_URL?"-db":""),()=>{send({type:"quiz",score:ok,conf1:a1||""}).then(()=>setTimeout(loadStats,DB_URL?1500:600))});b.focus()});
 $("qReset").addEventListener("click",()=>{ANS.forEach((a,n)=>{$("q"+n).classList.remove("right","wrong");$("fb"+n).textContent=""});$("badge").hidden=true});
 /* live impact indicators: Google Sheets database via Apps Script (DB_URL); anonymous counters as fallback */
-const DB_URL="";
+const DB_URL="https://script.google.com/macros/s/AKfycbzhzavm7ClhNoXTRyS6ELegPPQH1jR27eWmG8-prMbaONmwbheL-GUnn7x9HTaLdjkEgg/exec";
 const CNT="https://abacus.jasoncameron.dev",NS="biyadiatawasal";
 const devId=(()=>{let d=store.get("biyadi-dev");if(!d){d=Math.random().toString(36).slice(2,12);store.set("biyadi-dev",d)}return d})();
 const send=o=>{if(DB_URL)return fetch(DB_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({device:devId},o))}).catch(()=>{});

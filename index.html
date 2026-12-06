@@ -369,7 +369,7 @@ kbd{font:700 .95rem "Readex Pro",sans-serif;border:2px solid var(--sunInk);borde
     <button class="tbtn" id="fsDown" aria-label="تصغير الخط">أ−</button>
     <button class="tbtn" id="fsUp" aria-label="تكبير الخط">أ+</button>
     <button class="tbtn" id="hcBtn" aria-pressed="false">تباين عالٍ</button>
-    <button class="tbtn" id="calmBtn" aria-pressed="false">إيقاف الحركة</button>
+    <button class="tbtn" id="calmBtn" aria-pressed="false">إيقاف الحركة</button><button class="tbtn" id="sfxBtn" aria-pressed="true">الأصوات: تعمل</button>
   </div>
 </header>
 <nav class="stepper" aria-label="محطات الرحلة"><ol>
@@ -667,7 +667,7 @@ const big=$("big");
 big.innerHTML=[1,2,3,4,5,6].map(n=>'<button class="bd" data-n="'+n+'" aria-pressed="false" aria-label="النقطة '+ar(n)+'">'+ar(n)+'</button>').join('');
 const bds=[...big.querySelectorAll(".bd")];
 function paint(){bds.forEach(b=>{const n=+b.dataset.n;b.setAttribute("aria-pressed",on.has(n));b.classList.toggle("ghost",ghost&&B[cur].includes(n)&&!on.has(n))})}
-function setMsg(t,k){const m=$("msg");m.textContent=t;m.className="msg"+(k?" "+k:"")}
+function setMsg(t,k){const m=$("msg");m.textContent=t;m.className="msg"+(k?" "+k:"");if(k==="ok")setTimeout(()=>SFX.play("ok"),90);else if(k==="bad")setTimeout(()=>SFX.play("bad"),90)}
 function gp(){$("gprog").innerHTML=GUIDE.map((c,i)=>'<span class="'+(i<gstep?"d":i===gstep&&!free?"c":"")+'">'+c+'</span>').join("");$("gcount").textContent=free?"تدريب حر":"الحرف "+ar(Math.min(gstep+1,5))+" من ٥"}
 function setLetter(c){cur=c;on.clear();solved=false;ghost=!free&&gstep<2;paint();setMsg("");$("target").textContent=c;$("nextL").hidden=true;
   $("hint").textContent=ghost?"اضغط النقاط المضيئة: "+dotsTxt(B[c]):"الآن وحدك. تحتاج مساعدة؟ اضغط «ساعدني».";
@@ -1102,7 +1102,7 @@ $("quizForm").addEventListener("submit",e=>{e.preventDefault();let ok=0;
   ANS.forEach((a,n)=>{const v=document.querySelector('input[name=q'+n+']:checked');const f=$("q"+n);f.classList.remove("right","wrong");
     if(!v){$("fb"+n).textContent="لم تتم الإجابة";return}
     const r=+v.value===a;if(r)ok++;f.classList.add(r?"right":"wrong");$("fb"+n).textContent=r?"إجابة صحيحة":"الإجابة الصحيحة: "+f.querySelectorAll(".opt")[a].textContent.trim()});
-  const b=$("badge");b.hidden=false;$("bTitle").textContent="النتيجة: "+ar(ok)+" من "+ar(ANS.length);
+  setTimeout(()=>SFX.play(ok===ANS.length?"win":ok>=4?"ok":"bad"),60);const b=$("badge");b.hidden=false;$("bTitle").textContent="النتيجة: "+ar(ok)+" من "+ar(ANS.length);
   $("bText").textContent=ok===ANS.length?"ممتاز! حصلنا على شارة «بيدي أتواصل».":ok>=4?"رائع! خطوة واحدة نحو الشارة الكاملة.":"لا بأس، نعيد زيارة المحطات ونحاول مرة أخرى.";
   const a0=store.get("biyadi-conf0"),v1=document.querySelector('input[name=conf1]:checked'),a1=v1?+v1.value:null;
   $("bConf").textContent=a1==null?"":a0?(a1>a0?"ثقتنا ارتفعت من "+ar(a0)+" إلى "+ar(a1)+" من ٥. هذا هو الأثر!":a1===a0?"ثقتنا بقيت "+ar(a1)+" من ٥. نكرر التدريب لنرفعها.":"ثقتنا الآن "+ar(a1)+" من ٥."):"ثقتنا الآن "+ar(a1)+" من ٥.";
@@ -1136,6 +1136,20 @@ async function loadStats(){$("stMsg").textContent="جارٍ تحميل المؤ�
   catch(e){$("stMsg").textContent="تعذّر تحميل المؤشرات الآن. جرّب «تحديث المؤشرات» بعد قليل."}}
 $("stRefresh").addEventListener("click",loadStats);
 if("IntersectionObserver" in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&!stLoaded){io.disconnect();loadStats()}});io.observe($("stats"))}else loadStats();
+/* ---------- click sounds (generated, no files) ---------- */
+const SFX=(()=>{let ctx=null,on=store.get("biyadi-sfx")!==0;
+  const ac=()=>{try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume()}catch(e){ctx=null}return ctx};
+  const note=(f,t0,d,type,v,f2)=>{const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+t0;o.type=type||"sine";o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.18,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.02)};
+  const P={tap:()=>note(660,0,.09,"triangle",.14,520),pop:()=>note(420,0,.12,"sine",.22,880),unpop:()=>note(700,0,.1,"sine",.14,330),
+    ok:()=>{note(659,0,.14,"triangle",.17);note(988,.1,.22,"triangle",.17)},
+    bad:()=>{note(220,0,.16,"square",.06,180);note(196,.12,.2,"square",.05,160)},
+    win:()=>{[523,659,784,1047].forEach((f,i)=>note(f,i*.11,.28,"triangle",.16))}};
+  return {play:k=>{if(on&&P[k])P[k]()},get on(){return on},set(v){on=v;store.set("biyadi-sfx",v?1:0)}}})();
+$("sfxBtn").setAttribute("aria-pressed",SFX.on);$("sfxBtn").textContent="الأصوات: "+(SFX.on?"تعمل":"متوقفة");
+$("sfxBtn").addEventListener("click",()=>{SFX.set(!SFX.on);$("sfxBtn").setAttribute("aria-pressed",SFX.on);$("sfxBtn").textContent="الأصوات: "+(SFX.on?"تعمل":"متوقفة");SFX.play("tap")});
+document.addEventListener("click",e=>{const t=e.target.closest(".bd,.lt,.ex,.chip,.gtab,.go,#bNext,#bPrev,#toStep2,#nextL,#clear,#show,#sPlay,#sSlow,#sLoop");if(!t)return;
+  if(t.classList.contains("bd"))SFX.play(t.getAttribute("aria-pressed")==="true"?"pop":"unpop");else SFX.play("tap")});
+document.addEventListener("change",e=>{if(e.target.matches('input[type=radio]'))SFX.play("tap")});
 const ST=["intro","braille","card","sign","etiquette","quiz"];
 const seen=new Set();
 function show(id,focus){if(!ST.includes(id))id="intro";seen.add(id);
